@@ -196,14 +196,7 @@ func (s *StateMachine) maybeFaucetTopUpForSendTx(sender crypto.AddressI, require
 
 // unmarshalAccount() converts bytes into an Account structure
 func (s *StateMachine) unmarshalAccount(bz []byte) (*Account, lib.ErrorI) {
-	// create a new account structure to ensure we never have 'nil' accounts
-	acc := new(Account)
-	// unmarshal the bytes into the account structure
-	if err := lib.Unmarshal(bz, acc); err != nil {
-		return nil, err
-	}
-	// return the account
-	return acc, nil
+	return lib.UnmarshalProto[Account](bz)
 }
 
 // marshalAccount() converts an Account structure into bytes
@@ -384,14 +377,7 @@ func (s *StateMachine) SetPoolPoints(chainId uint64, points []*lib.PoolPoints, t
 
 // unmarshalPool() coverts bytes into a Pool structure
 func (s *StateMachine) unmarshalPool(bz []byte) (*Pool, lib.ErrorI) {
-	// create a new pool object reference to ensure no 'nil' pools are used
-	pool := new(Pool)
-	// populate the pool object with the bytes
-	if err := lib.Unmarshal(bz, pool); err != nil {
-		return nil, err
-	}
-	// return the pool
-	return pool, nil
+	return lib.UnmarshalProto[Pool](bz)
 }
 
 // marshalPool() coverts a Pool structure into bytes
@@ -553,13 +539,7 @@ func (s *StateMachine) SetSupply(supply *Supply) lib.ErrorI {
 
 // unmarshalSupply() converts bytes into the supply
 func (s *StateMachine) unmarshalSupply(bz []byte) (*Supply, lib.ErrorI) {
-	supply := new(Supply)
-	// convert the supply bytes into a supply object
-	if err := lib.Unmarshal(bz, supply); err != nil {
-		return nil, err
-	}
-	// return the object
-	return supply, nil
+	return lib.UnmarshalProto[Supply](bz)
 }
 
 // marshalSupply() converts the Supply into bytes

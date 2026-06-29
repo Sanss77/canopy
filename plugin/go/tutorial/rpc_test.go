@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/canopy-network/go-plugin/tutorial/contract"
+	plugincrypto "github.com/canopy-network/go-plugin/crypto"
 	"github.com/canopy-network/go-plugin/tutorial/crypto"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -442,7 +443,7 @@ func buildSignAndSendTx(rpcURL string, signerKey *keyGroup, msgType string, msgJ
 	}
 
 	// Get the BLS private key
-	privKey, err := crypto.StringToBLS12381PrivateKey(signerKey.PrivateKey)
+	privKey, err := plugincrypto.StringToBLS12381PrivateKey(signerKey.PrivateKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse private key: %v", err)
 	}
