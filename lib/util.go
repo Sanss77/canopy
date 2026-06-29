@@ -3,6 +3,7 @@ package lib
 import (
 	"bytes"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -1038,6 +1039,27 @@ func memhash(p unsafe.Pointer, h, s uintptr) uintptr
 func MemHash(data []byte) uint64 {
 	ss := (*stringStruct)(unsafe.Pointer(&data))
 	return uint64(memhash(ss.str, 0, uintptr(ss.len)))
+}
+
+// UnmarshalProto creates a new instance of T and populates it from protobuf bytes.
+// Replaces repetitive unmarshal-wrapper functions that all follow the same
+// pattern: new(T) → Unmarshal → return.
+func UnmarshalProto[T any, PT interface {
+	*T
+	proto.Message
+}](bz []byte) (*T, ErrorI) {
+	v := new(T)
+	if err := Unmarshal(bz, PT(v)); err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// FormatUint64 encodes a uint64 as an 8-byte big-endian slice (for lexicographic key ordering).
+func FormatUint64(u uint64) []byte {
+	b := make([]byte, 8)
+	binary.BigEndian.PutUint64(b, u)
+	return b
 }
 
 // RandSlice is a helper to generate a random byte slice of the given size.

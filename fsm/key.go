@@ -2,6 +2,7 @@ package fsm
 
 import (
 	"encoding/binary"
+
 	"github.com/canopy-network/canopy/lib"
 	"github.com/canopy-network/canopy/lib/crypto"
 	"math"
@@ -65,16 +66,16 @@ func PoolPrefix() []byte                { return lib.JoinLenPrefix(poolPrefix) }
 func SupplyPrefix() []byte              { return lib.JoinLenPrefix(supplyPrefix) }
 func ValidatorPrefix() []byte           { return lib.JoinLenPrefix(validatorPrefix) }
 func NonSignerPrefix() []byte           { return lib.JoinLenPrefix(nonSignerPrefix) }
-func UnstakingPrefix(h uint64) []byte   { return lib.JoinLenPrefix(unstakePrefix, formatUint64(h)) }
-func PausedPrefix(height uint64) []byte { return lib.JoinLenPrefix(pausedPrefix, formatUint64(height)) }
+func UnstakingPrefix(h uint64) []byte   { return lib.JoinLenPrefix(unstakePrefix, lib.FormatUint64(h)) }
+func PausedPrefix(height uint64) []byte { return lib.JoinLenPrefix(pausedPrefix, lib.FormatUint64(height)) }
 func LastProposersPrefix() []byte       { return lib.JoinLenPrefix(lastProposersPrefix) }
-func CommitteePrefix(id uint64) []byte  { return lib.JoinLenPrefix(committeePrefix, formatUint64(id)) }
-func DelegatePrefix(id uint64) []byte   { return lib.JoinLenPrefix(delegatePrefix, formatUint64(id)) }
+func CommitteePrefix(id uint64) []byte  { return lib.JoinLenPrefix(committeePrefix, lib.FormatUint64(id)) }
+func DelegatePrefix(id uint64) []byte   { return lib.JoinLenPrefix(delegatePrefix, lib.FormatUint64(id)) }
 func CommitteesDataPrefix() []byte      { return lib.JoinLenPrefix(committeesDataPrefix) }
 func RetiredCommitteesPrefix() []byte   { return lib.JoinLenPrefix(retiredCommitteePrefix) }
-func KeyForPool(n uint64) []byte        { return lib.JoinLenPrefix(poolPrefix, formatUint64(n)) }
+func KeyForPool(n uint64) []byte        { return lib.JoinLenPrefix(poolPrefix, lib.FormatUint64(n)) }
 func KeyForNonSigner(a []byte) []byte   { return lib.JoinLenPrefix(nonSignerPrefix, a) }
-func OrderBookPrefix(cId uint64) []byte { return lib.JoinLenPrefix(orderBookPrefix, formatUint64(cId)) }
+func OrderBookPrefix(cId uint64) []byte { return lib.JoinLenPrefix(orderBookPrefix, lib.FormatUint64(cId)) }
 func KeyForOrder(chainId uint64, orderId []byte) []byte {
 	return append(OrderBookPrefix(chainId), lib.JoinLenPrefix(orderId)...)
 }
@@ -85,13 +86,13 @@ func KeyForPaused(maxPausedHeight uint64, address crypto.AddressI) []byte {
 	return append(PausedPrefix(maxPausedHeight), lib.JoinLenPrefix(address.Bytes())...)
 }
 func KeyForCommittee(chainId uint64, addr crypto.AddressI, stake uint64) []byte {
-	return append(CommitteePrefix(chainId), lib.JoinLenPrefix(formatUint64(stake), addr.Bytes())...)
+	return append(CommitteePrefix(chainId), lib.JoinLenPrefix(lib.FormatUint64(stake), addr.Bytes())...)
 }
 func KeyForDelegate(chainId uint64, addr crypto.AddressI, stake uint64) []byte {
-	return append(DelegatePrefix(chainId), lib.JoinLenPrefix(formatUint64(stake), addr.Bytes())...)
+	return append(DelegatePrefix(chainId), lib.JoinLenPrefix(lib.FormatUint64(stake), addr.Bytes())...)
 }
 func KeyForRetiredCommittee(cId uint64) []byte {
-	return lib.JoinLenPrefix(retiredCommitteePrefix, formatUint64(cId))
+	return lib.JoinLenPrefix(retiredCommitteePrefix, lib.FormatUint64(cId))
 }
 func KeyForAccount(addr crypto.AddressI) []byte {
 	return lib.JoinLenPrefix(accountPrefix, addr.Bytes())
@@ -104,11 +105,11 @@ func KeyForParams(s string) []byte {
 }
 
 func KeyForLockedBatch(chainId uint64) []byte {
-	return lib.JoinLenPrefix(dexPrefix, lockedBatchSegment, formatUint64(chainId))
+	return lib.JoinLenPrefix(dexPrefix, lockedBatchSegment, lib.FormatUint64(chainId))
 }
 
 func KeyForNextBatch(chainId uint64) []byte {
-	return lib.JoinLenPrefix(dexPrefix, nextBatchSement, formatUint64(chainId))
+	return lib.JoinLenPrefix(dexPrefix, nextBatchSement, lib.FormatUint64(chainId))
 }
 
 func AddressFromKey(k []byte) (crypto.AddressI, lib.ErrorI) {
@@ -124,8 +125,4 @@ func IdFromKey(k []byte) (uint64, lib.ErrorI) {
 	return binary.BigEndian.Uint64(segments[1]), nil
 }
 
-func formatUint64(u uint64) []byte {
-	b := make([]byte, 8)
-	binary.BigEndian.PutUint64(b, u)
-	return b
-}
+

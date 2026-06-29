@@ -426,12 +426,5 @@ func (s *StateMachine) unmarshalOrder(protoBytes []byte) (*lib.SellOrder, lib.Er
 	if protoBytes == nil {
 		return nil, lib.ErrOrderNotFound()
 	}
-	// create a new SellOrder object reference to ensure a non-nil result
-	order := new(lib.SellOrder)
-	// populate the object reference with validator bytes
-	if err := lib.Unmarshal(protoBytes, order); err != nil {
-		return nil, err
-	}
-	// return the object ref
-	return order, nil
+	return lib.UnmarshalProto[lib.SellOrder](protoBytes)
 }
