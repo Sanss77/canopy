@@ -21,7 +21,10 @@ func (x *DexBatch) Hash() []byte {
 	if x.IsEmpty() {
 		x.ReceiptHash = bytes.Clone(EmptyReceiptsHash)
 	}
-	bz, _ := Marshal(x.Copy())
+	bz, err := Marshal(x.Copy())
+	if err != nil {
+		return nil
+	}
 	return crypto.Hash(bz)
 }
 
@@ -110,7 +113,10 @@ type DexLimitOrderWithKey struct {
 
 // Key() creates a 'HashKey' with a given block hash
 func (x *DexLimitOrderWithKey) HashKey(index int, blockHash []byte) string {
-	bz, _ := Marshal(x)
+	bz, err := Marshal(x)
+	if err != nil {
+		return ""
+	}
 
 	// convert index to 8-byte big-endian
 	idxBz := make([]byte, 8)

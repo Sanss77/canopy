@@ -94,7 +94,11 @@ func (b *BFT) GetElectionCandidates() (candidates []VRFCandidate) {
 			b.log.Errorf("an error occurred retrieving the Validator from the ValSet: %s", err.Error())
 			continue
 		}
-		publicKey, _ := crypto.NewPublicKeyFromBytes(v.PublicKey)
+		publicKey, e := crypto.NewPublicKeyFromBytes(v.PublicKey)
+		if e != nil {
+			b.log.Errorf("failed to parse public key: %s", e.Error())
+			continue
+		}
 		// validate the sortition and verify if is a candidate
 		b.SortitionData.VotingPower = v.VotingPower
 		out, isCandidate := VerifyCandidate(&SortitionVerifyParams{

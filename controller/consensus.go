@@ -745,7 +745,10 @@ func (c *Controller) ConsensusSummary() ([]byte, lib.ErrorI) {
 	c.Lock()
 	defer c.Unlock()
 	// convert self public key from bytes into an object
-	selfKey, _ := crypto.NewPublicKeyFromBytes(c.PublicKey)
+	selfKey, err := crypto.NewPublicKeyFromBytes(c.PublicKey)
+	if err != nil {
+		return nil, lib.ErrInvalidSigner()
+	}
 	// create the consensus summary object
 	consensusSummary := &ConsensusSummary{
 		Syncing:              c.isSyncing.Load(),
@@ -773,8 +776,10 @@ func (c *Controller) ConsensusSummary() ([]byte, lib.ErrorI) {
 	}
 	// if exists, populate the proposer address
 	if c.Consensus.ProposerKey != nil {
-		propKey, _ := crypto.NewPublicKeyFromBytes(c.Consensus.ProposerKey)
-		consensusSummary.ProposerAddress = propKey.Address().Bytes()
+		propKey, propErr := crypto.NewPublicKeyFromBytes(c.Consensus.ProposerKey)
+		if propErr == nil {
+			consensusSummary.ProposerAddress = propKey.Address().Bytes()
+		}
 	}
 	// create a status string
 	switch c.Consensus.View.Phase {

@@ -215,7 +215,11 @@ func (x *Message) SignBytes() (signBytes []byte) {
 				Signature:   x.Qc.Signature,
 			}
 		}
-		signBytes, _ = lib.Marshal(msg)
+		var err error
+		signBytes, err = lib.Marshal(msg)
+		if err != nil {
+			signBytes = nil
+		}
 	case x.IsReplicaMessage():
 		// the sign bytes function is used prior to the
 		// QC.checkBasic() - thus this is good defensive coding
@@ -229,7 +233,11 @@ func (x *Message) SignBytes() (signBytes []byte) {
 			ProposerKey: x.Qc.ProposerKey,
 		}).SignBytes()
 	case x.IsPacemakerMessage():
-		signBytes, _ = lib.Marshal(&Message{Header: x.Header})
+		var err error
+		signBytes, err = lib.Marshal(&Message{Header: x.Header})
+		if err != nil {
+			signBytes = nil
+		}
 	}
 	return
 }

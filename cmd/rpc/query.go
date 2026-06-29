@@ -505,8 +505,16 @@ func (s *Server) StateDiff(w http.ResponseWriter, r *http.Request, p httprouter.
 		write(w, e.Error(), http.StatusInternalServerError)
 		return
 	}
-	j1, _ := json.Marshal(state1)
-	j2, _ := json.Marshal(state2)
+	j1, err := json.Marshal(state1)
+	if err != nil {
+		write(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	j2, err := json.Marshal(state2)
+	if err != nil {
+		write(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	_, differ := jsondiff.Compare(j1, j2, opts)
 	if r.Method == http.MethodGet {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
