@@ -19,11 +19,17 @@ import (
 type Client struct {
 	rpcURL      string
 	adminRpcUrl string
+	adminSecret string
 	client      http.Client
 }
 
 func NewClient(rpcURL, adminRPCUrl string) *Client {
 	return &Client{rpcURL: rpcURL, adminRpcUrl: adminRPCUrl, client: http.Client{}}
+}
+
+// NewClientWithSecret creates a client that authenticates admin RPC requests with the given secret
+func NewClientWithSecret(rpcURL, adminRPCUrl, adminSecret string) *Client {
+	return &Client{rpcURL: rpcURL, adminRpcUrl: adminRPCUrl, adminSecret: adminSecret, client: http.Client{}}
 }
 
 func (c *Client) Version() (version *string, err lib.ErrorI) {
@@ -874,9 +880,16 @@ func (c *Client) Config() (returned *lib.Config, err lib.ErrorI) {
 }
 
 func (c *Client) Logs() (logs string, err lib.ErrorI) {
-	resp, e := c.client.Get(c.url(LogsRouteName, "", true))
+	req, e := http.NewRequest(http.MethodGet, c.url(LogsRouteName, "", true), nil)
 	if e != nil {
-		return "", lib.ErrGetRequest(err)
+		return "", lib.ErrGetRequest(e)
+	}
+	if c.adminSecret != "" {
+		req.Header.Set("Authorization", "Bearer "+c.adminSecret)
+	}
+	resp, e := c.client.Do(req)
+	if e != nil {
+		return "", lib.ErrGetRequest(e)
 	}
 	bz, e := io.ReadAll(resp.Body)
 	if e != nil {
@@ -1095,7 +1108,15 @@ func (c *Client) url(routeName, param string, admin ...bool) string {
 }
 
 func (c *Client) post(routeName string, json []byte, ptr any, admin ...bool) lib.ErrorI {
-	resp, err := c.client.Post(c.url(routeName, "", admin...), ApplicationJSON, bytes.NewBuffer(json))
+	req, err := http.NewRequest(http.MethodPost, c.url(routeName, "", admin...), bytes.NewBuffer(json))
+	if err != nil {
+		return lib.ErrPostRequest(err)
+	}
+	req.Header.Set("Content-Type", ApplicationJSON)
+	if admin != nil && admin[0] && c.adminSecret != "" {
+		req.Header.Set("Authorization", "Bearer "+c.adminSecret)
+	}
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return lib.ErrPostRequest(err)
 	}
@@ -1103,7 +1124,14 @@ func (c *Client) post(routeName string, json []byte, ptr any, admin ...bool) lib
 }
 
 func (c *Client) get(routeName, param string, ptr any, admin ...bool) lib.ErrorI {
-	resp, err := c.client.Get(c.url(routeName, param, admin...))
+	req, err := http.NewRequest(http.MethodGet, c.url(routeName, param, admin...), nil)
+	if err != nil {
+		return lib.ErrGetRequest(err)
+	}
+	if admin != nil && admin[0] && c.adminSecret != "" {
+		req.Header.Set("Authorization", "Bearer "+c.adminSecret)
+	}
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return lib.ErrGetRequest(err)
 	}

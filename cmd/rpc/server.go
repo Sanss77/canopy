@@ -78,9 +78,10 @@ func NewServer(controller *controller.Controller, config lib.Config, logger lib.
 
 // Start initializes the Canopy RPC servers
 func (s *Server) Start() {
-	// Start the Query and Admin RPC servers concurrently
-	go s.startRPC(createRouter(s), s.config.RPCPort)
-	go s.startRPC(createAdminRouter(s), s.config.AdminPort)
+	// Start the Query RPC server (public, binds to all interfaces)
+	go s.startRPC(createRouter(s), s.config.RPCPort, false)
+	// Start the Admin RPC server (binds to localhost unless AdminSecret is configured)
+	go s.startRPC(s.wrapAdminAuth(createAdminRouter(s)), s.config.AdminPort, true)
 
 	// Start tasks to update poll results and poll root chain information
 	go s.updatePollResults()
@@ -100,27 +101,71 @@ func (s *Server) Start() {
 	s.startStaticFileServers()
 }
 
-// startRPC starts an RPC server with the provided router and port
-func (s *Server) startRPC(router *httprouter.Router, port string) {
+// startRPC starts an RPC server with the provided router and port.
+// If isAdmin is true, the server binds to localhost only (unless AdminSecret is set, which enables remote access with auth).
+func (s *Server) startRPC(handler http.Handler, port string, isAdmin bool) {
+
+	// Determine allowed CORS origins
+	allowedOrigins := s.config.CORSAllowedOrigins
+	if len(allowedOrigins) == 0 {
+		allowedOrigins = []string{
+			"http://localhost:" + s.config.WalletPort,
+			"http://localhost:" + s.config.ExplorerPort,
+			"http://localhost:" + s.config.RPCPort,
+		}
+	}
+
+	// Admin server uses a restrictive CORS policy (localhost only)
+	if isAdmin {
+		allowedOrigins = []string{
+			"http://localhost:" + s.config.AdminPort,
+			"http://127.0.0.1:" + s.config.AdminPort,
+		}
+	}
 
 	// Create CORS policy
 	cor := cors.New(cors.Options{
-		AllowedOrigins: []string{"*"},
+		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{"GET", "OPTIONS", "POST"},
+		AllowedHeaders: []string{"Content-Type", "Authorization"},
 	})
 
 	// Create a default timeout for HTTP requests
 	timeout := time.Duration(s.config.TimeoutS) * time.Second
 
+	// Determine bind address: admin binds to localhost unless a secret is configured for remote access
+	bindAddr := "0.0.0.0:" + port
+	if isAdmin && s.config.AdminSecret == "" {
+		bindAddr = "127.0.0.1:" + port
+	}
+
 	// Start RPC server
-	s.logger.Infof("Starting RPC server at 0.0.0.0:%s", port)
+	s.logger.Infof("Starting RPC server at %s", bindAddr)
 	s.logger.Fatal((&http.Server{
-		Addr:              colon + port,
+		Addr:              bindAddr,
 		ReadHeaderTimeout: timeout,
 		ReadTimeout:       timeout,
 		WriteTimeout:      timeout,
-		Handler:           cor.Handler(router),
+		Handler:           cor.Handler(handler),
 	}).ListenAndServe().Error())
+}
+
+// wrapAdminAuth wraps a router with admin authentication middleware.
+// If AdminSecret is configured, requests must include an Authorization header with the secret.
+// If AdminSecret is empty, no auth is required (the admin port is only accessible from localhost).
+func (s *Server) wrapAdminAuth(router *httprouter.Router) http.Handler {
+	if s.config.AdminSecret == "" {
+		return router
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		expected := "Bearer " + s.config.AdminSecret
+		if auth != expected {
+			http.Error(w, `{"error": "unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+		router.ServeHTTP(w, r)
+	})
 }
 
 // updatePollResults() updates the poll results based on the current token power
