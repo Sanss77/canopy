@@ -60,7 +60,7 @@ func init() {
 		Structured: config.Structured,
 		JSON:       config.JSON,
 	})
-	client = rpc.NewClient(config.RPCUrl, config.AdminRPCUrl)
+	client = rpc.NewClientWithSecret(config.RPCUrl, config.AdminRPCUrl, config.AdminSecret)
 }
 
 func Execute() {

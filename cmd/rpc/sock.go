@@ -88,7 +88,7 @@ func NewRCManager(controller *controller.Controller, config lib.Config, logger l
 		subscribers:                make(map[uint64][]*RCSubscriber),
 		l:                          controller.Mutex,
 		afterRCUpdate:              controller.UpdateRootChainInfo,
-		upgrader:                   websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }},
+		upgrader:                   websocket.Upgrader{CheckOrigin: checkWebSocketOrigin(config)},
 		log:                        logger,
 		rcSubscriberReadLimitBytes: readLimit,
 		rcSubscriberWriteTimeout:   writeTimeout,
@@ -101,6 +101,35 @@ func NewRCManager(controller *controller.Controller, config lib.Config, logger l
 	controller.RCManager = manager
 	// exit
 	return
+}
+
+// checkWebSocketOrigin returns a function that validates WebSocket upgrade request origins.
+// It allows connections from localhost and from origins matching the configured CORS origins.
+func checkWebSocketOrigin(config lib.Config) func(r *http.Request) bool {
+	return func(r *http.Request) bool {
+		origin := r.Header.Get("Origin")
+		if origin == "" {
+			return true
+		}
+		u, err := url.Parse(origin)
+		if err != nil {
+			return false
+		}
+		host := u.Hostname()
+		if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+			return true
+		}
+		for _, allowed := range config.CORSAllowedOrigins {
+			au, err := url.Parse(allowed)
+			if err != nil {
+				continue
+			}
+			if au.Hostname() == host {
+				return true
+			}
+		}
+		return false
+	}
 }
 
 // Start() attempts to establish a websocket connection with each root chain
