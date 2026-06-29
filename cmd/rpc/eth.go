@@ -628,7 +628,10 @@ func (s *Server) EthGetTransactionByHash(args []any) (any, error) {
 			// pseudo-failed height
 			failedHeight := s.controller.ChainHeight() - 1
 			// get the block associated with the transaction height
-			b, _ := st.GetBlockHeaderByHeight(failedHeight)
+			b, bErr := st.GetBlockHeaderByHeight(failedHeight)
+			if bErr != nil {
+				return nil, bErr
+			}
 			// return failed to prevent 'resend'
 			return ethRPCTransaction{
 				BlockHash:         common.BytesToHash(b.BlockHeader.Hash),
@@ -648,7 +651,10 @@ func (s *Server) EthGetTransactionByHash(args []any) (any, error) {
 			}, nil
 		}
 		// get the block associated with the transaction height
-		block, _ := st.GetBlockHeaderByHeight(tx.Height)
+		block, blockErr := st.GetBlockHeaderByHeight(tx.Height)
+		if blockErr != nil {
+			return nil, blockErr
+		}
 		// convert to eip 1559 transaction
 		return s.txToEIP1559(block, tx)
 	})

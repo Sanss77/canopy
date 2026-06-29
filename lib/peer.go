@@ -180,7 +180,11 @@ func (x *PeerMeta) SignBytes() (signBytes []byte) {
 	// nullify the signature
 	x.Signature = nil
 	// convert the structure into proto bytes
-	signBytes, _ = Marshal(x)
+	var err error
+	signBytes, err = Marshal(x)
+	if err != nil {
+		signBytes = nil
+	}
 	// set the signature back into the object
 	x.Signature = temp
 	// exit

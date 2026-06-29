@@ -666,12 +666,12 @@ func (c *Controller) UpdateTelemetry(qc *lib.QuorumCertificate, block *lib.Block
 	// update the block metrics
 	c.Metrics.UpdateBlockMetrics(block.BlockHeader.ProposerAddress, uint64(len(qc.Block)), block.BlockHeader.NumTxs, vdfIterations, blockProcessingTime)
 	// update validator metric
-	if v, _ := c.FSM.GetValidator(address); v != nil && v.StakedAmount != 0 {
+	if v, err := c.FSM.GetValidator(address); err == nil && v != nil && v.StakedAmount != 0 {
 		isProducer, nonSigners, doubleSigners := c.getValidatorBehaviorMetrics(address, qc)
 		c.Metrics.UpdateValidator(address.String(), v.StakedAmount, v.UnstakingHeight != 0, v.MaxPausedHeight != 0, v.Delegate, v.Compound, isProducer, nonSigners, doubleSigners)
 	}
 	// update account metrics
-	if a, _ := c.FSM.GetAccount(address); a.Amount != 0 {
+	if a, err := c.FSM.GetAccount(address); err == nil && a.Amount != 0 {
 		c.Metrics.UpdateAccount(address.String(), a.Amount)
 	}
 }

@@ -131,7 +131,9 @@ func (s *StateMachine) CheckTx(transaction []byte, txHash string, batchVerifier 
 		return
 	}
 	// populate special message fields (if applicable)
-	s.PopulateSpecialMessageFields(tx, sender, msg)
+	if err = s.PopulateSpecialMessageFields(tx, sender, msg); err != nil {
+		return
+	}
 	// return the result
 	return &CheckTxResult{
 		tx:        tx,
@@ -297,8 +299,8 @@ func (s *StateMachine) CheckFee(fee uint64, msg lib.MessageI) (err lib.ErrorI) {
 	return
 }
 
-// HandleSpecialMessageFields() populates special message fields based on the message type
-func (s *StateMachine) PopulateSpecialMessageFields(tx lib.TransactionI, signer crypto.AddressI, msg lib.MessageI) {
+// PopulateSpecialMessageFields() populates special message fields based on the message type
+func (s *StateMachine) PopulateSpecialMessageFields(tx lib.TransactionI, signer crypto.AddressI, msg lib.MessageI) lib.ErrorI {
 	// if message isn't nil
 	if msg != nil {
 		// handle special fields for transactions
@@ -311,30 +313,49 @@ func (s *StateMachine) PopulateSpecialMessageFields(tx lib.TransactionI, signer 
 			x.Signer = signer.Bytes()
 		case *MessageChangeParameter:
 			// populate the proposal hash for change parameter
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.ProposalHash = lib.BytesToString(hash)
 		case *MessageDAOTransfer:
 			// populate the proposal hash for dao transfer
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.ProposalHash = lib.BytesToString(hash)
 		case *MessageCreateOrder:
 			// populate the order id
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.OrderId = hash[:20] // first 20 bytes of the transaction hash
 		case *MessageDexLimitOrder:
 			// populate the order id
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.OrderId = hash[:20] // first 20 bytes of the transaction hash
 		case *MessageDexLiquidityDeposit:
 			// populate the order id
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.OrderId = hash[:20] // first 20 bytes of the transaction hash
 		case *MessageDexLiquidityWithdraw:
 			// populate the order id
-			hash, _ := tx.GetHash()
+			hash, err := tx.GetHash()
+			if err != nil {
+				return err
+			}
 			x.OrderId = hash[:20] // first 20 bytes of the transaction hash
 		}
 	}
+	return nil
 }
 
 // NewSendTransaction() creates a SendTransaction object in the interface form of TransactionI

@@ -222,12 +222,16 @@ func (x *QuorumCertificate) CheckHighQC(maxBlockSize int, view *View, lastRootHe
 
 // SignBytes() returns the canonical byte representation used to digitally sign the bytes of the structure
 func (x *QuorumCertificate) SignBytes() (signBytes []byte) {
+	var err error
 	// if the certificate is for the phase 'election vote'
 	if x.Header != nil && x.Header.Phase == Phase_ELECTION_VOTE {
 		// create a simplified version of the qc
 		minified := &QuorumCertificate{Header: x.Header, ProposerKey: x.ProposerKey}
 		// convert the minified version to bytes
-		signBytes, _ = Marshal(minified)
+		signBytes, err = Marshal(minified)
+		if err != nil {
+			signBytes = nil
+		}
 		// exit with the bytes
 		return
 	}
@@ -236,7 +240,10 @@ func (x *QuorumCertificate) SignBytes() (signBytes []byte) {
 	// remove the values from the struct
 	x.Results, x.Block, x.Signature = nil, nil, nil
 	// convert the structure into the sign bytes
-	signBytes, _ = Marshal(x)
+	signBytes, err = Marshal(x)
+	if err != nil {
+		signBytes = nil
+	}
 	// add back the removed values
 	x.Results, x.Block, x.Signature = results, block, aggregateSignature
 	// exit with the bytes
@@ -400,7 +407,10 @@ func (x *CertificateResult) Equals(y *CertificateResult) bool {
 // Hash() returns the cryptographic hash of the canonical Sign Bytes of the CertificateResult
 func (x *CertificateResult) Hash() []byte {
 	// convert the certificate results to proto bytes
-	bz, _ := Marshal(x)
+	bz, err := Marshal(x)
+	if err != nil {
+		return nil
+	}
 	// return the hash of the bytes
 	return crypto.Hash(bz)
 }

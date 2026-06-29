@@ -148,3 +148,7 @@ func ErrMaxOutbound() lib.ErrorI {
 func ErrMaxInbound() lib.ErrorI {
 	return lib.NewError(lib.CodeMaxInbound, lib.P2PModule, "max inbound peers")
 }
+
+func ErrFailedKeyGeneration(err error) lib.ErrorI {
+	return lib.NewError(lib.CodeFailedKeyGeneration, lib.P2PModule, fmt.Sprintf("key generation failed with err: %s", err.Error()))
+}

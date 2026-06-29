@@ -813,9 +813,9 @@ func (b *BFT) IsProposer(id []byte) bool { return bytes.Equal(id, b.ProposerKey)
 
 // SelfIsValidator() returns true if this node is part of the ValSet
 func (b *BFT) SelfIsValidator() bool {
-	selfValidator, _ := b.ValidatorSet.GetValidator(b.PublicKey)
-	// if not a validator
-	if selfValidator == nil {
+	selfValidator, err := b.ValidatorSet.GetValidator(b.PublicKey)
+	// if not a validator or error occurred
+	if err != nil || selfValidator == nil {
 		// defensively check to make sure there wasn't a race between
 		// NEW_HEIGHT and NEW_COMMITTEE, worst case is extra consensus
 		// participation

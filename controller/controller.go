@@ -184,7 +184,11 @@ func (c *Controller) Stop() {
 func (c *Controller) UpdateRootChainInfo(info *lib.RootChainInfo) {
 	c.log.Debugf("Updating root chain info")
 	// ensure this root chain is active
-	activeRootChainId, _ := c.FSM.GetRootChainId()
+	activeRootChainId, err := c.FSM.GetRootChainId()
+	if err != nil {
+		c.log.Errorf("failed to get root chain id: %s", err.Error())
+		return
+	}
 	// if inactive
 	if activeRootChainId != info.RootChainId {
 		c.log.Debugf("Detected inactive root-chain update at rootChainId=%d", info.RootChainId)
@@ -343,9 +347,9 @@ func (c *Controller) LoadMinimumEvidenceHeight(rootChainId, rootHeight uint64) (
 // LoadMaxBlockSize() gets the max block size from the state
 func (c *Controller) LoadMaxBlockSize() int {
 	// load the maximum block size from the nested chain FSM
-	params, _ := c.FSM.GetParamsCons()
-	// if the parameters are empty
-	if params == nil {
+	params, err := c.FSM.GetParamsCons()
+	// if the parameters are empty or an error occurred
+	if err != nil || params == nil {
 		// return 0 as the 'max'
 		return 0
 	}
@@ -401,7 +405,10 @@ func (c *Controller) ResetFSM() { c.FSM.Reset() }
 
 // RootChainHeight() returns the height of the canopy root-chain
 func (c *Controller) RootChainHeight() uint64 {
-	chainId, _ := c.FSM.GetRootChainId()
+	chainId, err := c.FSM.GetRootChainId()
+	if err != nil {
+		return 0
+	}
 	return c.RCManager.GetHeight(chainId)
 }
 

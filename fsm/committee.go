@@ -204,10 +204,13 @@ func (s *StateMachine) LotteryWinner(id uint64, validators ...bool) (lottery *li
 	var p lib.ValidatorSet
 	// if validators
 	if len(validators) == 1 && validators[0] == true {
-		p, _ = s.GetCommitteeMembers(s.Config.ChainId)
+		p, err = s.GetCommitteeMembers(s.Config.ChainId)
 	} else {
 		// else get the delegates
-		p, _ = s.GetDelegates(id)
+		p, err = s.GetDelegates(id)
+	}
+	if err != nil {
+		return
 	}
 	// get the validator params from state
 	valParams, err := s.GetParamsVal()

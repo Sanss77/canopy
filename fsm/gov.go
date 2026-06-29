@@ -429,7 +429,10 @@ func (s *StateMachine) PollsToResults(polls *ActivePolls) (result Poll, err lib.
 	}
 	// add the canopy validators to the cache
 	for _, member := range members.ValidatorSet.ValidatorSet {
-		public, _ := crypto.NewPublicKeyFromBytes(member.PublicKey)
+		public, e := crypto.NewPublicKeyFromBytes(member.PublicKey)
+		if e != nil {
+			continue
+		}
 		valList[public.Address().String()] = member.VotingPower
 	}
 	// for each active poll in list
@@ -463,7 +466,10 @@ func (s *StateMachine) PollsToResults(polls *ActivePolls) (result Poll, err lib.
 			// if the account is not in cache
 			if !inCache {
 				// convert the string into an address object
-				addr, _ := crypto.NewAddressFromString(address)
+				addr, addrErr := crypto.NewAddressFromString(address)
+				if addrErr != nil {
+					continue
+				}
 				// get the account from the state
 				accTokens, _ = s.GetAccountBalance(addr)
 				// set in cache

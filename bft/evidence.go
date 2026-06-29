@@ -159,7 +159,10 @@ func (b *BFT) AddDSE(e *DoubleSignEvidences, ev *DoubleSignEvidence) (err lib.Er
 	// NOTE: this de-duplication is only good for 'accidental' duplication
 	// evidence could be replayed - but it wouldn't result in additional slashes
 	// as each DS is indexed by canopy height
-	bz, _ := lib.Marshal(ev)
+	bz, err := lib.Marshal(ev)
+	if err != nil {
+		return
+	}
 	key1 := lib.BytesToString(bz)
 	if _, isDuplicate := e.DeDuplicator[key1]; isDuplicate {
 		return

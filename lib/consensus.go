@@ -817,9 +817,11 @@ func WeightedPseudorandom(p *PseudorandomParams) (publicKey crypto.PublicKeyI) {
 		// if exceed the powerIndex, that Validator has the exact 'token'
 		if powerCount > powerIndex {
 			// set the winner and exit
-			publicKey, _ = crypto.NewPublicKeyFromBytes(v.PublicKey)
-			// exit
-			return
+			publicKey, err := crypto.NewPublicKeyFromBytes(v.PublicKey)
+			if err != nil {
+				continue
+			}
+			return publicKey
 		}
 	}
 	// failsafe: should not happen - use the last validator from the set as the winner

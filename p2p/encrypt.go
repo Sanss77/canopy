@@ -56,7 +56,10 @@ type aeadState struct {
 // NewHandshake() executes the authentication protocol between two tcp connections to result in an encryption connection
 func NewHandshake(conn net.Conn, meta *lib.PeerMeta, privateKey crypto.PrivateKeyI) (encryptedConn *EncryptedConn, e lib.ErrorI) {
 	// create a temporary keypair to establish a shared secret
-	tempPrivateKey, _ := crypto.NewEd25519PrivateKey()
+	tempPrivateKey, err := crypto.NewEd25519PrivateKey()
+	if err != nil {
+		return nil, ErrFailedKeyGeneration(err)
+	}
 	tempPublicKey := tempPrivateKey.PublicKey().Bytes()
 	encryptedConn = &EncryptedConn{conn: conn}
 	// swap temporary keys

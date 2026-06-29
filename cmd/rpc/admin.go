@@ -799,15 +799,17 @@ func getAddressFromNickname(ptr *txRequest, keystore *crypto.Keystore) {
 	// Populate Signer field if SignerNickname is present
 	if len(ptr.Signer) == 0 && ptr.SignerNickname != "" {
 		addressString := keystore.NicknameMap[ptr.SignerNickname]
-		addressBytes, _ := hex.DecodeString(addressString)
-		ptr.Signer = addressBytes
+		if addressBytes, err := hex.DecodeString(addressString); err == nil {
+			ptr.Signer = addressBytes
+		}
 	}
 
 	// Populate Address field if Nickname is present
 	if len(ptr.Address) == 0 && ptr.Nickname != "" {
 		addressString := keystore.NicknameMap[ptr.Nickname]
-		addressBytes, _ := hex.DecodeString(addressString)
-		ptr.Address = addressBytes
+		if addressBytes, err := hex.DecodeString(addressString); err == nil {
+			ptr.Address = addressBytes
+		}
 	}
 }
 
